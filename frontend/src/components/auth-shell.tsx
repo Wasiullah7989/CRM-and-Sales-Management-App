@@ -85,10 +85,18 @@ export function AuthShell({ children }: { children: ReactNode }) {
         </Link>
         <nav aria-label="Main navigation" className="mt-8 flex-1 space-y-2">
           <Link
-            className="block rounded-md bg-slate-100 px-3 py-2 text-sm font-medium text-slate-900"
+            aria-current={pathname === "/" ? "page" : undefined}
+            className={`block rounded-md px-3 py-2 text-sm font-medium ${pathname === "/" ? "bg-slate-100 text-slate-900" : "text-slate-600 hover:bg-slate-50 hover:text-slate-950"}`}
             href="/"
           >
             Dashboard
+          </Link>
+          <Link
+            aria-current={pathname.startsWith("/leads") ? "page" : undefined}
+            className={`block rounded-md px-3 py-2 text-sm font-medium ${pathname.startsWith("/leads") ? "bg-slate-100 text-slate-900" : "text-slate-600 hover:bg-slate-50 hover:text-slate-950"}`}
+            href="/leads"
+          >
+            Leads
           </Link>
           {user?.role === "ADMIN" && (
             <section aria-label="Admin menu" className="pt-5">
@@ -120,7 +128,9 @@ export function AuthShell({ children }: { children: ReactNode }) {
           </div>
         ) : (
           <p className="mt-5 border-t border-slate-200 pt-4 text-xs text-slate-500">
-            {session.status === "loading" ? "Checking session..." : "Session unavailable"}
+            {session.status === "loading"
+              ? "Checking session..."
+              : "Session unavailable"}
           </p>
         )}
       </aside>

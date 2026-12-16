@@ -117,6 +117,12 @@ The authenticated API provides:
 - `POST /tasks`, `GET /tasks`, and `PATCH /tasks/:id` create, list, and update tasks. Use `dueWindow=upcoming` or `dueWindow=overdue` to filter pending tasks.
 - `POST /activities` and `GET /activities?leadId=:id` or `GET /activities?dealId=:id` add and list notes.
 
-The existing Prisma schema and initial migration already contain the deal, stage-history, task, and activity models, so no database migration is needed for these features. Dashboard reporting, AI assistance, and automation are not included here.
+The existing Prisma schema and initial migration already contain the deal, stage-history, task, and activity models, so no database migration is needed for these features. AI assistance and automation are not included here.
 
 See [docs/erd.md](docs/erd.md) for the planned database design. `backend/.env.example` lists the environment variables without real credentials.
+
+## Dashboard
+
+The authenticated dashboard at `/` reports active leads by status, open deal count and pipeline value, won deal value, and pending/overdue task counts. The won value uses the date a deal entered the Won stage; date filters are inclusive UTC calendar dates and default to the last 30 days. Other counts are current snapshots. Sales reps see metrics for their own leads, deals, and assigned tasks. Admins see overall metrics and a per-sales-representative breakdown.
+
+The API endpoint is `GET /dashboard`. Provide both `from` and `to` as `YYYY-MM-DD` for a custom Won-value date range. A sales rep receives overall metrics scoped to their records; an admin additionally receives `perRep` summaries.

@@ -1,6 +1,6 @@
 # CRM Sales Management App
 
-CRM sales management foundation with a NestJS API, Next.js frontend, PostgreSQL connection, Swagger API docs, and Phase 2 authentication.
+CRM sales management application with a NestJS API, Next.js frontend, PostgreSQL connection, Swagger API docs, authentication, and lead management.
 
 ## Prerequisites
 
@@ -72,8 +72,20 @@ The seed creates `admin@example.test`, `rep1@example.test`, and `rep2@example.te
 
 Run backend checks from `backend` with `npm test`, `npm run lint`, and `npm run build`. Run the frontend linter with `npm run lint` from `frontend`.
 
-## Current milestone
+## Lead management
 
-Phase 2 adds login/logout, protected API routes, role checks, and admin-only user endpoints. CRM workflows, dashboard, AI assistant, and automation are not implemented yet. The Prisma schema, initial migration, seed script, and ERD are part of the existing database foundation.
+The Leads workspace is available from the sidebar after signing in. It supports creating, viewing, editing, and archiving leads; searching by name/email; filtering by status/source (and owner for admins); sorting; and pagination.
+
+The authenticated API provides:
+
+- `POST /leads` to create a lead
+- `GET /leads` to list with `search`, `status`, `source`, `ownerId`, `page`, `pageSize`, `sortBy`, and `sortOrder` query parameters
+- `GET /leads/:id` to view a lead
+- `PATCH /leads/:id` to update a lead
+- `PATCH /leads/:id/archive` to archive a lead
+
+Sales reps can access only their own leads and are assigned as owner when creating one. Admins can view and reassign leads; an assigned owner must be an active sales representative. Archived leads are hidden from regular lead lists. The detail page includes placeholder Activities, Deals, and Tasks tabs for later phases.
+
+Authentication provides login/logout, protected API routes, role checks, and admin-only user endpoints. The Prisma schema, initial migration, seed script, and ERD are part of the existing database foundation. Dashboard reporting, AI assistance, and automation are outside the current lead-management scope.
 
 See [docs/erd.md](docs/erd.md) for the planned database design. `backend/.env.example` lists the environment variables without real credentials.

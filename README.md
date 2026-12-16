@@ -1,6 +1,6 @@
 # CRM Sales Management App
 
-CRM sales management application with a NestJS API, Next.js frontend, PostgreSQL connection, Swagger API docs, authentication, and lead management.
+CRM sales management application with a NestJS API, Next.js frontend, PostgreSQL connection, Swagger API docs, authentication, and linked company, contact, and lead records.
 
 ## Prerequisites
 
@@ -86,6 +86,20 @@ The authenticated API provides:
 
 Sales reps can access only their own leads and are assigned as owner when creating one. Admins can view and reassign leads; an assigned owner must be an active sales representative. Archived leads are hidden from regular lead lists. The detail page includes placeholder Activities, Deals, and Tasks tabs for later phases.
 
-Authentication provides login/logout, protected API routes, role checks, and admin-only user endpoints. The Prisma schema, initial migration, seed script, and ERD are part of the existing database foundation. Dashboard reporting, AI assistance, and automation are outside the current lead-management scope.
+## Companies and contacts
+
+The Companies and Contacts workspaces support create, list, search, update, and delete. Company detail pages show related contacts, active leads, and deals; contact detail pages show their linked company, leads, and deals. Sales reps work with their own records, while admins can assign records to active sales reps.
+
+Leads can be linked to a company and contact from their create/edit form. A contact selected for a lead must belong to the same company; selecting a company-linked contact can fill in its company. Existing deals can update their company/contact associations through `PATCH /deals/:id/associations`.
+
+The authenticated API provides:
+
+- `POST /companies`, `GET /companies`, `GET /companies/:id`, `PATCH /companies/:id`, and `DELETE /companies/:id`
+- `POST /contacts`, `GET /contacts`, `GET /contacts/:id`, `PATCH /contacts/:id`, and `DELETE /contacts/:id`
+- `PATCH /deals/:id/associations` to set or clear company/contact links on an existing deal
+
+Deleting a company removes its links from contacts, leads, and deals; the related records remain. Contacts with tasks cannot be deleted until those task links are removed.
+
+Authentication provides login/logout, protected API routes, role checks, and admin-only user endpoints. The existing Prisma schema and initial migration already contain the company/contact relationships, so this feature does not require a database migration. The seed script and ERD are part of the existing database foundation. Full deal management, dashboard reporting, AI assistance, and automation are not included here.
 
 See [docs/erd.md](docs/erd.md) for the planned database design. `backend/.env.example` lists the environment variables without real credentials.

@@ -1,4 +1,5 @@
 import { apiRequest } from "./api";
+import type { Company, ContactSummary } from "./organizations";
 
 export const leadStatuses = [
   "NEW",
@@ -40,10 +41,17 @@ export type Lead = {
   priority: LeadPriority;
   notes: string | null;
   ownerId: string;
+  companyId: string | null;
+  contactId: string | null;
   archivedAt: string | null;
   createdAt: string;
   updatedAt: string;
   owner: LeadOwner;
+  company: Pick<Company, "id" | "name" | "website" | "industry"> | null;
+  contact: Pick<
+    ContactSummary,
+    "id" | "firstName" | "lastName" | "email" | "phone" | "companyId"
+  > | null;
 };
 
 export type LeadListResponse = {
@@ -64,6 +72,8 @@ export type LeadPayload = {
   status: LeadStatus;
   priority: LeadPriority;
   notes?: string | null;
+  companyId?: string | null;
+  contactId?: string | null;
   ownerId?: string;
 };
 

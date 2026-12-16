@@ -96,6 +96,22 @@ describe('Leads API ownership', () => {
       .expect(400);
 
     await request(app.getHttpServer())
+      .get('/companies/not-a-uuid')
+      .set('Cookie', cookie)
+      .expect(400);
+
+    await request(app.getHttpServer())
+      .get('/contacts/not-a-uuid')
+      .set('Cookie', cookie)
+      .expect(400);
+
+    await request(app.getHttpServer())
+      .patch('/deals/not-a-uuid/associations')
+      .set('Cookie', cookie)
+      .send({ companyId: repId })
+      .expect(400);
+
+    await request(app.getHttpServer())
       .get('/leads?status=INVALID')
       .set('Cookie', cookie)
       .expect(400);

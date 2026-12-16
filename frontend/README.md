@@ -1,6 +1,6 @@
 # CRM frontend
 
-The Next.js app provides the Phase 2 login screen and authenticated workspace shell.
+The Next.js app provides login and authenticated workspaces for leads, companies, and contacts.
 
 ## Run locally
 
@@ -13,3 +13,5 @@ npm run dev
 ```
 
 Open `http://localhost:3001/login`. The backend must be running with a configured `JWT_SECRET`, and the database must be migrated and seeded.
+
+After signing in, use the sidebar to manage leads, companies, and contacts. Company and contact pages show their linked records; lead forms include company and contact selectors.

@@ -27,6 +27,8 @@ const leadSelect = {
   priority: true,
   notes: true,
   ownerId: true,
+  companyId: true,
+  contactId: true,
   archivedAt: true,
   createdAt: true,
   updatedAt: true,
@@ -38,6 +40,17 @@ const leadSelect = {
       lastName: true,
       role: true,
       isActive: true,
+    },
+  },
+  company: { select: { id: true, name: true, website: true, industry: true } },
+  contact: {
+    select: {
+      id: true,
+      firstName: true,
+      lastName: true,
+      email: true,
+      phone: true,
+      companyId: true,
     },
   },
 } satisfies Prisma.LeadSelect;
@@ -60,6 +73,13 @@ export class LeadsService {
 
   async create(dto: CreateLeadDto, user: AuthUser): Promise<LeadRecord> {
     const ownerId = await this.resolveOwner(dto.ownerId, user);
+    const contactId = dto.contactId ?? null;
+    let companyId = dto.companyId ?? null;
+    // Default a contact-linked lead to that contact's company.
+    if (dto.companyId === undefined && contactId) {
+      companyId = (await this.findAccessibleContact(contactId, user)).companyId;
+    }
+    await this.validateAssociations(companyId, contactId, user);
 
     return this.prisma.lead.create({
       data: {
@@ -70,7 +90,9 @@ export class LeadsService {
         status: dto.status ?? LeadStatus.NEW,
         priority: dto.priority ?? Priority.MEDIUM,
         notes: dto.notes ?? null,
-        owner: { connect: { id: ownerId } },
+        companyId,
+        contactId,
+        ownerId,
       },
       select: leadSelect,
     });
@@ -152,9 +174,30 @@ export class LeadsService {
       );
     }
 
-    await this.getOne(id, user);
+    const currentLead = await this.getOne(id, user);
     if (user.role === Role.ADMIN && dto.ownerId) {
       await this.assertActiveSalesRepresentative(dto.ownerId);
+    }
+
+    let companyId =
+      dto.companyId !== undefined ? dto.companyId : currentLead.companyId;
+    const contactId =
+      dto.contactId !== undefined ? dto.contactId : currentLead.contactId;
+    if (
+      dto.contactId !== undefined &&
+      dto.contactId !== null &&
+      dto.companyId === undefined
+    ) {
+      const selectedContact = await this.findAccessibleContact(
+        dto.contactId,
+        user,
+      );
+      if (selectedContact.companyId) {
+        companyId = selectedContact.companyId;
+      }
+    }
+    if (dto.companyId !== undefined || dto.contactId !== undefined) {
+      await this.validateAssociations(companyId, contactId, user);
     }
 
     const data: Prisma.LeadUncheckedUpdateManyInput = {};
@@ -166,6 +209,10 @@ export class LeadsService {
     if (dto.priority !== undefined) data.priority = dto.priority;
     if (dto.notes !== undefined) data.notes = dto.notes;
     if (dto.ownerId !== undefined) data.ownerId = dto.ownerId;
+    if (dto.companyId !== undefined || companyId !== currentLead.companyId) {
+      data.companyId = companyId;
+    }
+    if (dto.contactId !== undefined) data.contactId = contactId;
 
     // Keep the ownership predicate in the write itself to prevent authorization races.
     const updated = await this.prisma.lead.updateMany({
@@ -239,5 +286,49 @@ export class LeadsService {
         'Lead owner must be an active sales representative.',
       );
     }
+  }
+
+  private async validateAssociations(
+    companyId: string | null,
+    contactId: string | null,
+    user: AuthUser,
+  ): Promise<void> {
+    if (companyId) {
+      const company = await this.prisma.company.findFirst({
+        where: {
+          id: companyId,
+          ...(user.role === Role.SALES_REP ? { ownerId: user.id } : {}),
+        },
+        select: { id: true },
+      });
+      if (!company) {
+        throw new NotFoundException('Company not found.');
+      }
+    }
+    if (contactId) {
+      const contact = await this.findAccessibleContact(contactId, user);
+      if (contact.companyId && contact.companyId !== companyId) {
+        throw new BadRequestException(
+          'The selected contact belongs to a different company.',
+        );
+      }
+    }
+  }
+
+  private async findAccessibleContact(
+    id: string,
+    user: AuthUser,
+  ): Promise<{ id: string; companyId: string | null }> {
+    const contact = await this.prisma.contact.findFirst({
+      where: {
+        id,
+        ...(user.role === Role.SALES_REP ? { ownerId: user.id } : {}),
+      },
+      select: { id: true, companyId: true },
+    });
+    if (!contact) {
+      throw new NotFoundException('Contact not found.');
+    }
+    return contact;
   }
 }

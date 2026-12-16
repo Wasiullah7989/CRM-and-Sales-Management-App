@@ -21,6 +21,7 @@ describe('LeadsService', () => {
   const otherRepId = '00000000-0000-4000-8000-000000000002';
   const adminId = '00000000-0000-4000-8000-000000000003';
   const leadId = '00000000-0000-4000-8000-000000000101';
+  const companyId = '00000000-0000-4000-8000-000000000102';
   const now = new Date('2026-01-01T00:00:00.000Z');
   const rep: AuthUser = {
     id: repId,
@@ -65,6 +66,8 @@ describe('LeadsService', () => {
   const findMany = vi.fn();
   const count = vi.fn();
   const findFirst = vi.fn();
+  const findContact = vi.fn();
+  const findCompany = vi.fn();
   const updateMany = vi.fn();
   const findUniqueOrThrow = vi.fn();
   const findOwner = vi.fn();
@@ -77,11 +80,53 @@ describe('LeadsService', () => {
       updateMany,
       findUniqueOrThrow,
     },
+    contact: { findFirst: findContact },
+    company: { findFirst: findCompany },
     user: { findFirst: findOwner },
   } as unknown as PrismaService);
 
   beforeEach(() => {
     vi.clearAllMocks();
+  });
+
+  it('links a lead to its selected contact and the contact company', async () => {
+    findContact.mockResolvedValue({ id: leadId, companyId: otherRepId });
+    findCompany.mockResolvedValue({ id: otherRepId });
+    create.mockResolvedValue(lead);
+
+    await service.create(
+      {
+        name: 'Linked lead',
+        contactId: leadId,
+      } as CreateLeadDto,
+      rep,
+    );
+
+    expect(create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          contactId: leadId,
+          companyId: otherRepId,
+        }),
+      }),
+    );
+  });
+
+  it('rejects a lead contact that belongs to a different company', async () => {
+    findContact.mockResolvedValue({ id: leadId, companyId: otherRepId });
+    findCompany.mockResolvedValue({ id: companyId });
+
+    await expect(
+      service.create(
+        {
+          name: 'Mismatched lead',
+          companyId,
+          contactId: leadId,
+        } as CreateLeadDto,
+        rep,
+      ),
+    ).rejects.toMatchObject({ status: 400 });
+    expect(create).not.toHaveBeenCalled();
   });
 
   it('assigns a representative-created lead to the authenticated representative', async () => {
@@ -93,7 +138,7 @@ describe('LeadsService', () => {
       expect.objectContaining({
         data: expect.objectContaining({
           name: 'Example Lead',
-          owner: { connect: { id: repId } },
+          ownerId: repId,
           source: Source.OTHER,
           status: LeadStatus.NEW,
           priority: Priority.MEDIUM,

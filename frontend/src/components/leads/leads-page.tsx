@@ -305,6 +305,14 @@ export function LeadsPage() {
                       <p className="mt-1 text-slate-500">
                         {lead.email ?? lead.phone ?? "No contact details"}
                       </p>
+                      {lead.company && (
+                        <p className="mt-1 text-xs text-slate-500">
+                          {lead.company.name}
+                          {lead.contact
+                            ? ` | ${lead.contact.firstName} ${lead.contact.lastName}`
+                            : ""}
+                        </p>
+                      )}
                     </td>
                     <td className="px-5 py-4 text-slate-700">
                       {displayEnum(lead.status)}

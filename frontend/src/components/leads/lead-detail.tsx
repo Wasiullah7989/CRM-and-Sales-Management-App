@@ -202,6 +202,40 @@ export function LeadDetail({ leadId }: { leadId: string }) {
           </div>
           <div>
             <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+              Company
+            </dt>
+            <dd className="mt-1 text-sm text-slate-900">
+              {lead.company ? (
+                <Link
+                  className="hover:underline"
+                  href={`/companies/${lead.company.id}`}
+                >
+                  {lead.company.name}
+                </Link>
+              ) : (
+                "None"
+              )}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+              Contact
+            </dt>
+            <dd className="mt-1 text-sm text-slate-900">
+              {lead.contact ? (
+                <Link
+                  className="hover:underline"
+                  href={`/contacts/${lead.contact.id}`}
+                >
+                  {lead.contact.firstName} {lead.contact.lastName}
+                </Link>
+              ) : (
+                "None"
+              )}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">
               Created
             </dt>
             <dd className="mt-1 text-sm text-slate-900">

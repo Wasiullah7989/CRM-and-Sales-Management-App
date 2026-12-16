@@ -64,6 +64,14 @@ export class CreateLeadDto {
   @MaxLength(10000)
   notes?: string | null;
 
+  @IsOptional()
+  @IsUUID()
+  companyId?: string | null;
+
+  @IsOptional()
+  @IsUUID()
+  contactId?: string | null;
+
   @ValidateIf((_object, value: unknown) => value !== undefined)
   @IsUUID()
   ownerId?: string;

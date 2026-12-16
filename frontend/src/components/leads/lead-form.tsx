@@ -15,6 +15,12 @@ import {
   type LeadPayload,
   type UserSummary,
 } from "../../lib/leads";
+import {
+  getCompanies,
+  getContacts,
+  type Company,
+  type Contact,
+} from "../../lib/organizations";
 
 const inputClass =
   "mt-1.5 w-full rounded-md border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-200";
@@ -30,7 +36,11 @@ export function LeadForm({ leadId }: { leadId?: string }) {
   const router = useRouter();
   const [user, setUser] = useState<AuthUser | null>(null);
   const [owners, setOwners] = useState<UserSummary[]>([]);
+  const [companies, setCompanies] = useState<Company[]>([]);
+  const [contacts, setContacts] = useState<Contact[]>([]);
   const [lead, setLead] = useState<Lead | null>(null);
+  const [companyId, setCompanyId] = useState("");
+  const [contactId, setContactId] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState("");
@@ -74,10 +84,25 @@ export function LeadForm({ leadId }: { leadId?: string }) {
         }),
       );
     }
+    const companyQuery = new URLSearchParams({
+      page: "1",
+      pageSize: "100",
+      sortBy: "name",
+      sortOrder: "asc",
+    });
+    requests.push(
+      getCompanies(companyQuery).then((response) => {
+        if (active) setCompanies(response.data);
+      }),
+    );
     if (leadId) {
       requests.push(
         getLead(leadId).then((existingLead) => {
-          if (active) setLead(existingLead);
+          if (active) {
+            setLead(existingLead);
+            setCompanyId(existingLead.companyId ?? "");
+            setContactId(existingLead.contactId ?? "");
+          }
         }),
       );
     }
@@ -99,6 +124,38 @@ export function LeadForm({ leadId }: { leadId?: string }) {
     };
   }, [leadId, user]);
 
+  useEffect(() => {
+    if (!user) return;
+    let active = true;
+    const query = new URLSearchParams({
+      page: "1",
+      pageSize: "100",
+      sortBy: "lastName",
+      sortOrder: "asc",
+    });
+    if (companyId) query.set("companyId", companyId);
+    getContacts(query)
+      .then((response) => {
+        if (active) setContacts(response.data);
+      })
+      .catch((requestError: unknown) => {
+        if (active) {
+          setError(
+            requestError instanceof Error
+              ? requestError.message
+              : "Unable to load contacts.",
+          );
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, [companyId, user]);
+
+  const availableContacts = companyId
+    ? contacts.filter((contact) => contact.companyId === companyId)
+    : contacts;
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
@@ -112,6 +169,8 @@ export function LeadForm({ leadId }: { leadId?: string }) {
       status: String(formData.get("status")) as LeadPayload["status"],
       priority: String(formData.get("priority")) as LeadPayload["priority"],
       notes: String(formData.get("notes") ?? "").trim() || null,
+      companyId: companyId || null,
+      contactId: contactId || null,
     };
     if (user?.role === "ADMIN") {
       payload.ownerId = String(formData.get("ownerId") ?? "");
@@ -267,6 +326,56 @@ export function LeadForm({ leadId }: { leadId?: string }) {
               {leadPriorities.map((priority) => (
                 <option key={priority} value={priority}>
                   {displayEnum(priority)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label
+            className="text-sm font-medium text-slate-700"
+            htmlFor="lead-company"
+          >
+            Company
+            <select
+              className={inputClass}
+              id="lead-company"
+              onChange={(event) => {
+                setCompanyId(event.target.value);
+                setContactId("");
+              }}
+              value={companyId}
+            >
+              <option value="">No company</option>
+              {companies.map((company) => (
+                <option key={company.id} value={company.id}>
+                  {company.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label
+            className="text-sm font-medium text-slate-700"
+            htmlFor="lead-contact"
+          >
+            Contact
+            <select
+              className={inputClass}
+              id="lead-contact"
+              onChange={(event) => {
+                const selected = availableContacts.find(
+                  (candidate) => candidate.id === event.target.value,
+                );
+                setContactId(event.target.value);
+                if (!companyId && selected?.companyId) {
+                  setCompanyId(selected.companyId);
+                }
+              }}
+              value={contactId}
+            >
+              <option value="">No contact</option>
+              {availableContacts.map((contact) => (
+                <option key={contact.id} value={contact.id}>
+                  {contact.firstName} {contact.lastName}
+                  {contact.email ? ` (${contact.email})` : ""}
                 </option>
               ))}
             </select>

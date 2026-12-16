@@ -3,8 +3,11 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { ActivityPanel } from "../activities/activity-panel";
 import { apiRequest } from "../../lib/api";
 import { getLead, type Lead } from "../../lib/leads";
+import { TaskPanel } from "../tasks/task-panel";
+import { LeadDealsPanel } from "./lead-deals-panel";
 
 const tabs = ["Overview", "Activities", "Deals", "Tasks"] as const;
 type LeadTab = (typeof tabs)[number];
@@ -262,16 +265,15 @@ export function LeadDetail({ leadId }: { leadId: string }) {
       ) : (
         <div
           aria-labelledby={`lead-tab-${activeTab.toLowerCase()}`}
-          className="mt-5 rounded-xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center"
+          className="mt-5"
           id="lead-tab-panel"
           role="tabpanel"
         >
-          <h2 className="text-base font-semibold text-slate-900">
-            {activeTab}
-          </h2>
-          <p className="mt-2 text-sm text-slate-600">
-            {activeTab} for this lead will be available in a later phase.
-          </p>
+          {activeTab === "Activities" && (
+            <ActivityPanel key={lead.id} leadId={lead.id} />
+          )}
+          {activeTab === "Deals" && <LeadDealsPanel leadId={lead.id} />}
+          {activeTab === "Tasks" && <TaskPanel leadId={lead.id} />}
         </div>
       )}
     </section>

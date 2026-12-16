@@ -84,22 +84,39 @@ The authenticated API provides:
 - `PATCH /leads/:id` to update a lead
 - `PATCH /leads/:id/archive` to archive a lead
 
-Sales reps can access only their own leads and are assigned as owner when creating one. Admins can view and reassign leads; an assigned owner must be an active sales representative. Archived leads are hidden from regular lead lists. The detail page includes placeholder Activities, Deals, and Tasks tabs for later phases.
+Sales reps can access only their own leads and are assigned as owner when creating one. Admins can view and reassign leads; an assigned owner must be an active sales representative. Archived leads are hidden from regular lead lists. Lead detail pages include working Activities, Deals, and Tasks tabs.
 
 ## Companies and contacts
 
 The Companies and Contacts workspaces support create, list, search, update, and delete. Company detail pages show related contacts, active leads, and deals; contact detail pages show their linked company, leads, and deals. Sales reps work with their own records, while admins can assign records to active sales reps.
 
-Leads can be linked to a company and contact from their create/edit form. A contact selected for a lead must belong to the same company; selecting a company-linked contact can fill in its company. Existing deals can update their company/contact associations through `PATCH /deals/:id/associations`.
+Leads can be linked to a company and contact from their create/edit form. A contact selected for a lead must belong to the same company; selecting a company-linked contact can fill in its company.
 
 The authenticated API provides:
 
 - `POST /companies`, `GET /companies`, `GET /companies/:id`, `PATCH /companies/:id`, and `DELETE /companies/:id`
 - `POST /contacts`, `GET /contacts`, `GET /contacts/:id`, `PATCH /contacts/:id`, and `DELETE /contacts/:id`
-- `PATCH /deals/:id/associations` to set or clear company/contact links on an existing deal
 
 Deleting a company removes its links from contacts, leads, and deals; the related records remain. Contacts with tasks cannot be deleted until those task links are removed.
 
-Authentication provides login/logout, protected API routes, role checks, and admin-only user endpoints. The existing Prisma schema and initial migration already contain the company/contact relationships, so this feature does not require a database migration. The seed script and ERD are part of the existing database foundation. Full deal management, dashboard reporting, AI assistance, and automation are not included here.
+Authentication provides login/logout, protected API routes, role checks, and admin-only user endpoints. The seed script and ERD are part of the existing database foundation.
+
+## Deals, tasks, and activities
+
+The Deals workspace supports create, list, edit, archive, stage filtering, and detail pages with stage history. Each deal belongs to a lead and at least one company or contact. Open deal stages can move forward or to Won/Lost; Won and Lost are terminal. Every deal starts with a history entry, and stage changes plus history writes run in one database transaction.
+
+The Tasks workspace supports creating tasks linked to at least one lead, contact, or deal; updating task details and status; and filtering by status, upcoming due date, or overdue due date. Statuses are Pending, Completed, and Cancelled. Sales reps can see and update only tasks assigned to them. Admins can assign tasks to active sales reps.
+
+Activities are notes attached to exactly one lead or deal and are returned newest first. Lead detail pages show related activities, deals, and tasks; deal detail pages show stage history, activities, and tasks.
+
+The authenticated API provides:
+
+- `POST /deals`, `GET /deals`, `GET /deals/:id`, and `PATCH /deals/:id` for deal CRUD; `PATCH /deals/:id/archive` archives a deal.
+- `PATCH /deals/:id/stage` changes a deal stage and records its history in the same transaction.
+- `PATCH /deals/:id/associations` updates company/contact links on an existing deal.
+- `POST /tasks`, `GET /tasks`, and `PATCH /tasks/:id` create, list, and update tasks. Use `dueWindow=upcoming` or `dueWindow=overdue` to filter pending tasks.
+- `POST /activities` and `GET /activities?leadId=:id` or `GET /activities?dealId=:id` add and list notes.
+
+The existing Prisma schema and initial migration already contain the deal, stage-history, task, and activity models, so no database migration is needed for these features. Dashboard reporting, AI assistance, and automation are not included here.
 
 See [docs/erd.md](docs/erd.md) for the planned database design. `backend/.env.example` lists the environment variables without real credentials.

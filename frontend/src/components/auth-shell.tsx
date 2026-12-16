@@ -114,6 +114,20 @@ export function AuthShell({ children }: { children: ReactNode }) {
           >
             Contacts
           </Link>
+          <Link
+            aria-current={pathname.startsWith("/deals") ? "page" : undefined}
+            className={`block rounded-md px-3 py-2 text-sm font-medium ${pathname.startsWith("/deals") ? "bg-slate-100 text-slate-900" : "text-slate-600 hover:bg-slate-50 hover:text-slate-950"}`}
+            href="/deals"
+          >
+            Deals
+          </Link>
+          <Link
+            aria-current={pathname.startsWith("/tasks") ? "page" : undefined}
+            className={`block rounded-md px-3 py-2 text-sm font-medium ${pathname.startsWith("/tasks") ? "bg-slate-100 text-slate-900" : "text-slate-600 hover:bg-slate-50 hover:text-slate-950"}`}
+            href="/tasks"
+          >
+            Tasks
+          </Link>
           {user?.role === "ADMIN" && (
             <section aria-label="Admin menu" className="pt-5">
               <p className="px-3 text-xs font-semibold uppercase tracking-wide text-slate-500">

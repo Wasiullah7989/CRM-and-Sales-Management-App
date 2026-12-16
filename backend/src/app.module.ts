@@ -5,6 +5,7 @@ import { AppService } from './app.service.js';
 import { AuthModule } from './auth/auth.module.js';
 import { CompaniesModule } from './companies/companies.module.js';
 import { ContactsModule } from './contacts/contacts.module.js';
+import { DashboardModule } from './dashboard/dashboard.module.js';
 import { DealsModule } from './deals/deals.module.js';
 import { LeadsModule } from './leads/leads.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
@@ -19,6 +20,7 @@ import { UsersModule } from './users/users.module.js';
     LeadsModule,
     CompaniesModule,
     ContactsModule,
+    DashboardModule,
     DealsModule,
     TasksModule,
     ActivitiesModule,

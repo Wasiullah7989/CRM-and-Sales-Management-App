@@ -1,6 +1,6 @@
 # CRM Sales Management App
 
-Phase 0 local setup for a CRM sales management project: a NestJS API, Next.js frontend, PostgreSQL connection, and Swagger API docs.
+CRM sales management foundation with a NestJS API, Next.js frontend, PostgreSQL connection, Swagger API docs, and Phase 2 authentication.
 
 ## Prerequisites
 
@@ -15,10 +15,13 @@ Start the PostgreSQL service and create a database named `crm_db` (for example, 
 ```text
 DATABASE_URL=postgresql://<user>:<password>@localhost:5432/crm_db?schema=public
 SEED_DEMO_PASSWORD=<local-demo-password-at-least-12-characters>
+JWT_SECRET=<at-least-32-random-characters>
+FRONTEND_URL=http://localhost:3001
 PORT=3000
 ```
 
 Keep `backend/.env` private; it is ignored by Git.
+Generate a signing secret with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`.
 
 ## Install and run
 
@@ -30,6 +33,8 @@ Terminal 1 — backend API:
 Set-Location backend
 npm install
 npm run prisma:generate
+npm run prisma:migrate
+npm run prisma:seed
 npm run start:dev
 ```
 
@@ -37,6 +42,7 @@ Terminal 2 — frontend:
 
 ```powershell
 Set-Location frontend
+Copy-Item .env.example .env.local
 npm install
 npm run dev
 ```
@@ -46,6 +52,7 @@ Open:
 - Frontend: `http://localhost:3001` (or the URL printed by Next.js)
 - API response: `http://localhost:3000`
 - Swagger: `http://localhost:3000/api/docs`
+- Login: `http://localhost:3001/login`
 
 The backend connects to PostgreSQL during startup. If its database URL or credentials are incorrect, the API reports a startup error instead of appearing healthy.
 
@@ -59,12 +66,14 @@ Invoke-WebRequest http://localhost:3000/api/docs
 Invoke-WebRequest http://localhost:3001
 ```
 
-The API response should be `Hello World!`; Swagger and the frontend should return HTTP 200. Next.js may use another port if 3001 is already occupied; use the URL shown in its terminal.
+The API response should be `Hello World!`; Swagger and the frontend should return HTTP 200. Next.js may use another port if 3001 is already occupied; use that port in both `FRONTEND_URL` and `frontend/.env.local`.
+
+The seed creates `admin@example.test`, `rep1@example.test`, and `rep2@example.test`. Their shared password is the local `SEED_DEMO_PASSWORD`. Authentication uses an HTTP-only session cookie; `JWT_SECRET` is required and must stay private.
 
 Run backend checks from `backend` with `npm test`, `npm run lint`, and `npm run build`. Run the frontend linter with `npm run lint` from `frontend`.
 
 ## Current milestone
 
-This phase verifies the local app foundation only. It does not yet implement the CRM authentication, lead/deal workflows, dashboard, AI assistant, or automation required for final assignment completion. The Prisma schema, initial migration, seed script, and ERD are prepared for the database phase; running migrations/seeding is not required just to verify Phase 0.
+Phase 2 adds login/logout, protected API routes, role checks, and admin-only user endpoints. CRM workflows, dashboard, AI assistant, and automation are not implemented yet. The Prisma schema, initial migration, seed script, and ERD are part of the existing database foundation.
 
 See [docs/erd.md](docs/erd.md) for the planned database design. `backend/.env.example` lists the environment variables without real credentials.

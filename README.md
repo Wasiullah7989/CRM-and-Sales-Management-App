@@ -15,6 +15,9 @@ Start the PostgreSQL service and create a database named `crm_db` (for example, 
 ```text
 DATABASE_URL=postgresql://<user>:<password>@localhost:5432/crm_db?schema=public
 SEED_DEMO_PASSWORD=<local-demo-password-at-least-12-characters>
+SEED_ADMIN_PASSWORD=<local-admin-password-at-least-12-characters>
+SEED_USER_PASSWORD=<local-user-password-at-least-12-characters>
+ALLOW_WEAK_DEMO_PASSWORDS=false
 JWT_SECRET=<at-least-32-random-characters>
 FRONTEND_URL=http://localhost:3001
 PORT=3000
@@ -68,7 +71,7 @@ Invoke-WebRequest http://localhost:3001
 
 The API response should be `Hello World!`; Swagger and the frontend should return HTTP 200. Next.js may use another port if 3001 is already occupied; use that port in both `FRONTEND_URL` and `frontend/.env.local`.
 
-The seed creates `admin@example.test`, `rep1@example.test`, and `rep2@example.test`. Their shared password is the local `SEED_DEMO_PASSWORD`. Authentication uses an HTTP-only session cookie; `JWT_SECRET` is required and must stay private.
+The seed creates `admin@example.com` (admin) and `user@example.com` (sales representative), using `SEED_ADMIN_PASSWORD` and `SEED_USER_PASSWORD` respectively. It also creates `rep2@example.test` using `SEED_DEMO_PASSWORD`. Seed passwords must be at least 12 characters unless `ALLOW_WEAK_DEMO_PASSWORDS=true` is explicitly set outside production; do not enable weak passwords in a deployed environment. Authentication uses an HTTP-only session cookie; `JWT_SECRET` is required and must stay private.
 
 Run backend checks from `backend` with `npm test`, `npm run lint`, and `npm run build`. Run the frontend linter with `npm run lint` from `frontend`.
 

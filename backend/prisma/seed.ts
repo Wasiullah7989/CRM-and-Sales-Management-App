@@ -23,28 +23,49 @@ const fixedId = (value: number) =>
   `00000000-0000-4000-8000-${value.toString().padStart(12, '0')}`;
 
 async function main(): Promise<void> {
-  const demoPassword = process.env.SEED_DEMO_PASSWORD;
-  if (!demoPassword || demoPassword.length < 12) {
-    throw new Error(
-      'SEED_DEMO_PASSWORD must be set to a value of at least 12 characters.',
-    );
-  }
+  const allowWeakPasswords =
+    process.env.NODE_ENV !== 'production' &&
+    process.env.ALLOW_WEAK_DEMO_PASSWORDS === 'true';
+  const getSeedPassword = (name: string, value: string | undefined): string => {
+    if (!value || value.length > 72) {
+      throw new Error(`${name} must be set to a value of 1 to 72 characters.`);
+    }
+    if (value.length < 12 && !allowWeakPasswords) {
+      throw new Error(
+        `${name} must be at least 12 characters unless weak demo passwords are explicitly enabled outside production.`,
+      );
+    }
+    return value;
+  };
+  const adminPassword = getSeedPassword(
+    'SEED_ADMIN_PASSWORD',
+    process.env.SEED_ADMIN_PASSWORD,
+  );
+  const userPassword = getSeedPassword(
+    'SEED_USER_PASSWORD',
+    process.env.SEED_USER_PASSWORD,
+  );
+  const demoPassword = getSeedPassword(
+    'SEED_DEMO_PASSWORD',
+    process.env.SEED_DEMO_PASSWORD,
+  );
 
-  const passwordHash = await hash(demoPassword, 12);
   const users = [
     {
       id: fixedId(1),
-      email: 'admin@example.test',
+      email: 'admin@example.com',
       firstName: 'Alex',
       lastName: 'Admin',
       role: Role.ADMIN,
+      password: adminPassword,
     },
     {
       id: fixedId(2),
-      email: 'rep1@example.test',
+      email: 'user@example.com',
       firstName: 'Sam',
       lastName: 'Seller',
       role: Role.SALES_REP,
+      password: userPassword,
     },
     {
       id: fixedId(3),
@@ -52,20 +73,21 @@ async function main(): Promise<void> {
       firstName: 'Taylor',
       lastName: 'Rep',
       role: Role.SALES_REP,
+      password: demoPassword,
     },
   ];
 
   for (const user of users) {
+    const passwordHash = await hash(user.password, 12);
+    const { password, ...userData } = user;
     await prisma.user.upsert({
-      where: { email: user.email },
+      where: { id: user.id },
       update: {
-        firstName: user.firstName,
-        lastName: user.lastName,
-        role: user.role,
+        ...userData,
         isActive: true,
         passwordHash,
       },
-      create: { ...user, passwordHash },
+      create: { ...userData, passwordHash },
     });
   }
 

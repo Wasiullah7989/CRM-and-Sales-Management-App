@@ -10,6 +10,7 @@ import {
   Priority,
   Role,
   Source,
+  TaskStatus,
 } from '../generated/prisma/client.js';
 import type { AuthUser } from '../auth/auth-user.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -215,15 +216,45 @@ export class LeadsService {
     if (dto.contactId !== undefined) data.contactId = contactId;
 
     // Keep the ownership predicate in the write itself to prevent authorization races.
-    const updated = await this.prisma.lead.updateMany({
-      where: this.accessibleLeadWhere(id, user),
-      data,
-    });
-    if (updated.count !== 1) {
-      throw new NotFoundException('Lead not found.');
-    }
+    return this.prisma.$transaction(async (transaction) => {
+      const updated = await transaction.lead.updateMany({
+        where: this.accessibleLeadWhere(id, user),
+        data,
+      });
+      if (updated.count !== 1) {
+        throw new NotFoundException('Lead not found.');
+      }
 
-    return this.getOne(id, user);
+      const updatedLead = await transaction.lead.findFirst({
+        where: this.accessibleLeadWhere(id, user),
+        select: leadSelect,
+      });
+      if (!updatedLead) {
+        throw new NotFoundException('Lead not found.');
+      }
+
+      if (dto.status === LeadStatus.QUALIFIED) {
+        await transaction.task.createMany({
+          data: [
+            {
+              title: `Follow up with qualified lead: ${updatedLead.name}`.slice(
+                0,
+                200,
+              ),
+              description: 'Follow up with this qualified lead.',
+              dueAt: new Date(Date.now() + 48 * 60 * 60 * 1000),
+              status: TaskStatus.PENDING,
+              dedupeKey: `auto:qualified:${id}`,
+              assigneeId: updatedLead.ownerId,
+              leadId: id,
+            },
+          ],
+          skipDuplicates: true,
+        });
+      }
+
+      return updatedLead;
+    });
   }
 
   async archive(id: string, user: AuthUser): Promise<LeadRecord> {

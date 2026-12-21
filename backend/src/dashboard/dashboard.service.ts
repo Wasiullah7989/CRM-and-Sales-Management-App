@@ -20,6 +20,15 @@ type SalesRep = {
   isActive: boolean;
 };
 
+const dealStageOrder: DealStage[] = [
+  DealStage.NEW_OPPORTUNITY,
+  DealStage.IN_DISCUSSION,
+  DealStage.PROPOSAL,
+  DealStage.NEGOTIATION,
+  DealStage.WON,
+  DealStage.LOST,
+];
+
 function emptyStatusCounts(): LeadStatusCounts {
   return {
     [LeadStatus.NEW]: 0,
@@ -32,6 +41,29 @@ function emptyStatusCounts(): LeadStatusCounts {
 
 function decimalToNumber(value: { toString(): string } | null | undefined) {
   return value ? Number(value.toString()) : 0;
+}
+
+function mapDealStageGroups(
+  groups: Array<{
+    stage: DealStage;
+    _count: { _all: number };
+    _sum: { value: { toString(): string } | null };
+  }>,
+) {
+  const metrics = new Map(
+    groups.map((group) => [
+      group.stage,
+      {
+        count: group._count._all,
+        value: decimalToNumber(group._sum.value),
+      },
+    ]),
+  );
+  return dealStageOrder.map((stage) => ({
+    stage,
+    count: metrics.get(stage)?.count ?? 0,
+    value: metrics.get(stage)?.value ?? 0,
+  }));
 }
 
 function dateOnly(date: Date): string {
@@ -54,6 +86,18 @@ export class DashboardService {
       stage: { notIn: [DealStage.WON, DealStage.LOST] },
       ...(user.role === Role.SALES_REP ? { ownerId: user.id } : {}),
     };
+    const allDealWhere: Prisma.DealWhereInput = {
+      archivedAt: null,
+      ...(user.role === Role.SALES_REP ? { ownerId: user.id } : {}),
+    };
+    const leadsCreatedInRangeWhere: Prisma.LeadWhereInput = {
+      ...leadWhere,
+      createdAt: { gte: range.from, lt: range.toExclusive },
+    };
+    const dealsCreatedInRangeWhere: Prisma.DealWhereInput = {
+      ...allDealWhere,
+      createdAt: { gte: range.from, lt: range.toExclusive },
+    };
     const wonDealWhere: Prisma.DealWhereInput = {
       archivedAt: null,
       stage: DealStage.WON,
@@ -71,6 +115,9 @@ export class DashboardService {
     const [
       leadTotal,
       leadStatusGroups,
+      leadStatusGroupsInRange,
+      dealStageGroups,
+      dealStageGroupsInRange,
       openDealCount,
       openDealAggregate,
       wonDealAggregate,
@@ -82,6 +129,23 @@ export class DashboardService {
         by: ['status'],
         where: leadWhere,
         _count: { _all: true },
+      }),
+      this.prisma.lead.groupBy({
+        by: ['status'],
+        where: leadsCreatedInRangeWhere,
+        _count: { _all: true },
+      }),
+      this.prisma.deal.groupBy({
+        by: ['stage'],
+        where: allDealWhere,
+        _count: { _all: true },
+        _sum: { value: true },
+      }),
+      this.prisma.deal.groupBy({
+        by: ['stage'],
+        where: dealsCreatedInRangeWhere,
+        _count: { _all: true },
+        _sum: { value: true },
       }),
       this.prisma.deal.count({ where: openDealWhere }),
       this.prisma.deal.aggregate({
@@ -109,10 +173,28 @@ export class DashboardService {
       leadStatusCounts[group.status] = group._count._all;
     }
 
+    const leadStatusCountsInRange = emptyStatusCounts();
+    for (const group of leadStatusGroupsInRange) {
+      leadStatusCountsInRange[group.status] = group._count._all;
+    }
+    const leadsInRangeTotal = Object.values(leadStatusCountsInRange).reduce(
+      (total, count) => total + count,
+      0,
+    );
+
     const response = {
       dateRange: { from: range.fromDate, to: range.toDate },
-      leads: { total: leadTotal, byStatus: leadStatusCounts },
+      leads: {
+        total: leadTotal,
+        byStatus: leadStatusCounts,
+        inRange: {
+          total: leadsInRangeTotal,
+          byStatus: leadStatusCountsInRange,
+        },
+      },
       deals: {
+        byStage: mapDealStageGroups(dealStageGroups),
+        inRange: { byStage: mapDealStageGroups(dealStageGroupsInRange) },
         openCount: openDealCount,
         openPipelineValue: decimalToNumber(openDealAggregate._sum.value),
         wonValueInRange: decimalToNumber(wonDealAggregate._sum.value),

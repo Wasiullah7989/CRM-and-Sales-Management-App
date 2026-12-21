@@ -1,4 +1,5 @@
 import { apiRequest } from "./api";
+import type { DealStage } from "./deals";
 import type { LeadStatus } from "./leads";
 
 export type DashboardDateRange = {
@@ -34,8 +35,24 @@ export type DashboardData = {
   leads: {
     total: number;
     byStatus: Record<LeadStatus, number>;
+    inRange: {
+      total: number;
+      byStatus: Record<LeadStatus, number>;
+    };
   };
   deals: {
+    byStage: Array<{
+      stage: DealStage;
+      count: number;
+      value: number;
+    }>;
+    inRange: {
+      byStage: Array<{
+        stage: DealStage;
+        count: number;
+        value: number;
+      }>;
+    };
     openCount: number;
     openPipelineValue: number;
     wonValueInRange: number;

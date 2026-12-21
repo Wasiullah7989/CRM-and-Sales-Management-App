@@ -72,7 +72,9 @@ Invoke-WebRequest http://localhost:3001
 
 The API response should be `Hello World!`; Swagger and the frontend should return HTTP 200. Next.js may use another port if 3001 is already occupied; use that port in both `FRONTEND_URL` and `frontend/.env.local`.
 
-The seed creates `admin@example.com` (admin) and `user@example.com` (sales representative), using `SEED_ADMIN_PASSWORD` and `SEED_USER_PASSWORD` respectively. It also creates `rep2@example.test` using `SEED_DEMO_PASSWORD`. Seed passwords must be at least 12 characters unless `ALLOW_WEAK_DEMO_PASSWORDS=true` is explicitly set outside production; do not enable weak passwords in a deployed environment. Authentication uses an HTTP-only session cookie; `JWT_SECRET` is required and must stay private.
+The seed creates `admin@example.com` (admin) and `user@example.com` (sales representative), using `SEED_ADMIN_PASSWORD` and `SEED_USER_PASSWORD` respectively. It also creates `rep2@example.test` using `SEED_DEMO_PASSWORD`. The login page displays `admin@example.com` / `admin` and `user@example.com` / `user` as local demo credentials. To use them, set the matching seed password variables and `ALLOW_WEAK_DEMO_PASSWORDS=true` before seeding; weak demo passwords are allowed only outside production and must never be enabled in a deployed environment. Authentication uses an HTTP-only session cookie; `JWT_SECRET` is required and must stay private.
+
+Admins can use the Team page to edit account details and roles, and deactivate or reactivate accounts. Deactivation preserves CRM history; the signed-in account and last active administrator cannot be deactivated or demoted.
 
 Run backend checks from `backend` with `npm test`, `npm run lint`, and `npm run build`. Run the frontend linter with `npm run lint` from `frontend`.
 
@@ -133,9 +135,9 @@ The authenticated endpoints are `POST /leads/:id/ai/summary` and `POST /leads/:i
 
 ## Dashboard
 
-The authenticated dashboard at `/` reports active leads by status, open deal count and pipeline value, won deal value, and pending/overdue task counts. The won value uses the date a deal entered the Won stage; date filters are inclusive UTC calendar dates and default to the last 30 days. Other counts are current snapshots. Sales reps see metrics for their own leads, deals, and assigned tasks. Admins see overall metrics and a per-sales-representative breakdown.
+The authenticated dashboard at `/` reports leads by status, deal counts and value by stage, open pipeline value, won deal value, and pending/overdue task counts. Both charts filter leads and deals by their creation date and show their current status or stage. Won value uses the date a deal entered the Won stage; date filters are inclusive UTC calendar dates and default to the last 30 days. Other counts and pipeline totals are current snapshots. Sales reps see metrics for their own leads, deals, and assigned tasks. Admins see overall metrics and a per-sales-representative breakdown.
 
-The API endpoint is `GET /dashboard`. Provide both `from` and `to` as `YYYY-MM-DD` for a custom Won-value date range. A sales rep receives overall metrics scoped to their records; an admin additionally receives `perRep` summaries.
+The API endpoint is `GET /dashboard`. Provide both `from` and `to` as `YYYY-MM-DD` for a custom chart and Won-value date range. A sales rep receives overall metrics scoped to their records; an admin additionally receives `perRep` summaries.
 
 ## Lead qualification automation
 

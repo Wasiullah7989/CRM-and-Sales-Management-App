@@ -7,6 +7,7 @@ import { ActivityPanel } from "../activities/activity-panel";
 import { apiRequest } from "../../lib/api";
 import { getLead, type Lead } from "../../lib/leads";
 import { TaskPanel } from "../tasks/task-panel";
+import { LeadAiTools } from "./lead-ai-tools";
 import { LeadDealsPanel } from "./lead-deals-panel";
 
 const tabs = ["Overview", "Activities", "Deals", "Tasks"] as const;
@@ -276,6 +277,9 @@ export function LeadDetail({ leadId }: { leadId: string }) {
           {activeTab === "Tasks" && <TaskPanel leadId={lead.id} />}
         </div>
       )}
+      {activeTab === "Overview" ? (
+        <LeadAiTools key={lead.id} leadId={lead.id} />
+      ) : null}
     </section>
   );
 }

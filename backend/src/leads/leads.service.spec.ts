@@ -71,7 +71,22 @@ describe('LeadsService', () => {
   const updateMany = vi.fn();
   const findUniqueOrThrow = vi.fn();
   const findOwner = vi.fn();
+  const transactionUpdateMany = vi.fn();
+  const transactionFindFirst = vi.fn();
+  const createManyTask = vi.fn();
+  const transactionClient = {
+    lead: {
+      updateMany: transactionUpdateMany,
+      findFirst: transactionFindFirst,
+    },
+    task: { createMany: createManyTask },
+  };
+  const transaction = vi.fn(
+    async (callback: (client: typeof transactionClient) => Promise<unknown>) =>
+      callback(transactionClient),
+  );
   const service = new LeadsService({
+    $transaction: transaction,
     lead: {
       create,
       findMany,
@@ -249,12 +264,10 @@ describe('LeadsService', () => {
   });
 
   it('allows admins to reassign a lead only to an active sales representative', async () => {
-    findFirst.mockResolvedValueOnce(lead).mockResolvedValueOnce({
-      ...lead,
-      ownerId: otherRepId,
-    });
+    findFirst.mockResolvedValue(lead);
+    transactionFindFirst.mockResolvedValue({ ...lead, ownerId: otherRepId });
     findOwner.mockResolvedValue({ id: otherRepId });
-    updateMany.mockResolvedValue({ count: 1 });
+    transactionUpdateMany.mockResolvedValue({ count: 1 });
 
     await service.update(
       leadId,
@@ -262,10 +275,112 @@ describe('LeadsService', () => {
       admin,
     );
 
-    expect(updateMany).toHaveBeenCalledWith({
+    expect(transactionUpdateMany).toHaveBeenCalledWith({
       where: { id: leadId, archivedAt: null },
       data: { ownerId: otherRepId },
     });
+  });
+
+  it('creates one pending owner follow-up due 48 hours after qualification', async () => {
+    const updatedLead = { ...lead, status: LeadStatus.QUALIFIED };
+    const beforeUpdate = Date.now();
+    findFirst.mockResolvedValue(lead);
+    transactionUpdateMany.mockResolvedValue({ count: 1 });
+    transactionFindFirst.mockResolvedValue(updatedLead);
+    createManyTask.mockResolvedValue({ count: 1 });
+
+    await service.update(leadId, { status: LeadStatus.QUALIFIED }, rep);
+
+    const taskData = createManyTask.mock.calls[0][0].data[0];
+    expect(taskData).toEqual(
+      expect.objectContaining({
+        title: 'Follow up with qualified lead: Example Lead',
+        description: 'Follow up with this qualified lead.',
+        status: 'PENDING',
+        dedupeKey: `auto:qualified:${leadId}`,
+        assigneeId: repId,
+        leadId,
+        dueAt: expect.any(Date),
+      }),
+    );
+    expect(taskData.dueAt.getTime()).toBeGreaterThanOrEqual(
+      beforeUpdate + 48 * 60 * 60 * 1000,
+    );
+    expect(taskData.dueAt.getTime()).toBeLessThanOrEqual(
+      Date.now() + 48 * 60 * 60 * 1000,
+    );
+    expect(createManyTask).toHaveBeenCalledWith({
+      data: [
+        expect.objectContaining({ dedupeKey: `auto:qualified:${leadId}` }),
+      ],
+      skipDuplicates: true,
+    });
+    expect(transaction).toHaveBeenCalledOnce();
+  });
+
+  it('keeps repeated explicit Qualified updates idempotent', async () => {
+    findFirst.mockResolvedValue(lead);
+    transactionUpdateMany.mockResolvedValue({ count: 1 });
+    transactionFindFirst.mockResolvedValue({
+      ...lead,
+      status: LeadStatus.QUALIFIED,
+    });
+    createManyTask
+      .mockResolvedValueOnce({ count: 1 })
+      .mockResolvedValueOnce({ count: 0 });
+
+    await service.update(leadId, { status: LeadStatus.QUALIFIED }, rep);
+    await service.update(leadId, { status: LeadStatus.QUALIFIED }, rep);
+
+    expect(createManyTask).toHaveBeenCalledTimes(2);
+    expect(createManyTask).toHaveBeenNthCalledWith(
+      1,
+      expect.objectContaining({
+        skipDuplicates: true,
+        data: [
+          expect.objectContaining({ dedupeKey: `auto:qualified:${leadId}` }),
+        ],
+      }),
+    );
+    expect(createManyTask).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({
+        skipDuplicates: true,
+        data: [
+          expect.objectContaining({ dedupeKey: `auto:qualified:${leadId}` }),
+        ],
+      }),
+    );
+  });
+
+  it('does not create a follow-up when the update is not Qualified', async () => {
+    findFirst.mockResolvedValue(lead);
+    transactionUpdateMany.mockResolvedValue({ count: 1 });
+    transactionFindFirst.mockResolvedValue({
+      ...lead,
+      status: LeadStatus.CONTACTED,
+    });
+
+    await service.update(leadId, { status: LeadStatus.CONTACTED }, rep);
+
+    expect(createManyTask).not.toHaveBeenCalled();
+  });
+
+  it('propagates follow-up creation errors from the transaction', async () => {
+    const taskError = new Error('task insert failed');
+    findFirst.mockResolvedValue(lead);
+    transactionUpdateMany.mockResolvedValue({ count: 1 });
+    transactionFindFirst.mockResolvedValue({
+      ...lead,
+      status: LeadStatus.QUALIFIED,
+    });
+    createManyTask.mockRejectedValue(taskError);
+
+    await expect(
+      service.update(leadId, { status: LeadStatus.QUALIFIED }, rep),
+    ).rejects.toBe(taskError);
+    expect(transactionUpdateMany).toHaveBeenCalled();
+    expect(createManyTask).toHaveBeenCalled();
   });
 
   it('soft archives leads without deleting them', async () => {

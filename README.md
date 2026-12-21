@@ -136,3 +136,7 @@ The authenticated endpoints are `POST /leads/:id/ai/summary` and `POST /leads/:i
 The authenticated dashboard at `/` reports active leads by status, open deal count and pipeline value, won deal value, and pending/overdue task counts. The won value uses the date a deal entered the Won stage; date filters are inclusive UTC calendar dates and default to the last 30 days. Other counts are current snapshots. Sales reps see metrics for their own leads, deals, and assigned tasks. Admins see overall metrics and a per-sales-representative breakdown.
 
 The API endpoint is `GET /dashboard`. Provide both `from` and `to` as `YYYY-MM-DD` for a custom Won-value date range. A sales rep receives overall metrics scoped to their records; an admin additionally receives `perRep` summaries.
+
+## Lead qualification automation
+
+When a lead update explicitly sets its status to `QUALIFIED`, the backend atomically updates the lead and ensures one pending follow-up task is assigned to its current owner, due 48 hours later. The task uses `auto:qualified:{leadId}` as its unique deduplication key, so retrying the same update does not create duplicates. It appears in the lead's existing Tasks tab.

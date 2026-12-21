@@ -21,6 +21,7 @@ ALLOW_WEAK_DEMO_PASSWORDS=false
 JWT_SECRET=<at-least-32-random-characters>
 FRONTEND_URL=http://localhost:3001
 PORT=3000
+LLM_API_KEY=<your-private-openrouter-api-key>
 ```
 
 Keep `backend/.env` private; it is ignored by Git.
@@ -120,9 +121,15 @@ The authenticated API provides:
 - `POST /tasks`, `GET /tasks`, and `PATCH /tasks/:id` create, list, and update tasks. Use `dueWindow=upcoming` or `dueWindow=overdue` to filter pending tasks.
 - `POST /activities` and `GET /activities?leadId=:id` or `GET /activities?dealId=:id` add and list notes.
 
-The existing Prisma schema and initial migration already contain the deal, stage-history, task, and activity models, so no database migration is needed for these features. AI assistance and automation are not included here.
+The existing Prisma schema and initial migration already contain the deal, stage-history, task, and activity models, so no database migration is needed for these features.
 
 See [docs/erd.md](docs/erd.md) for the planned database design. `backend/.env.example` lists the environment variables without real credentials.
+
+## AI lead assistance
+
+The lead detail Overview provides AI-generated summaries and editable email drafts. Configure only `LLM_API_KEY` in the private `backend/.env` using an OpenRouter API key; the app defaults to OpenRouter's `openai/gpt-4o-mini` model. This gateway key-only setup does not accept arbitrary provider keys: the key must belong to OpenRouter. Existing `OPENAI_API_KEY` and optional `OPENAI_MODEL` settings remain supported for backward compatibility. AI calls time out after 15 seconds and report provider/configuration errors without exposing the API key.
+
+The authenticated endpoints are `POST /leads/:id/ai/summary` and `POST /leads/:id/ai/email-draft`. Sales representatives can use them only for their own active leads; admins can use them for any active lead. The AI receives only the lead name, company name, status, source, priority, notes, and up to five recent activity notes. Structured email/phone fields are not selected, and email/phone-like strings in free-text fields are redacted. Generated content is not written to CRM; email drafts can be edited and copied from the UI.
 
 ## Dashboard
 
